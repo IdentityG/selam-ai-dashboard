@@ -11,6 +11,7 @@ const navItems = [
     { href: '/alerts', label: 'Alerts', icon: '🔔' },
     { href: '/operations', label: 'Operations', icon: '🏢' },
     { href: '/operations/maintenance', label: 'Maintenance', icon: '🔧', indent: true },
+    { href: '/operations/staff', label: 'Staff', icon: '👷', indent: true },
     { href: '/operations/inventory', label: 'Inventory', icon: '📦', indent: true },
     { href: '/operations/forecast', label: 'Forecast', icon: '📈', indent: true },
     { href: '/briefing', label: 'Staff Briefing', icon: '📋' },

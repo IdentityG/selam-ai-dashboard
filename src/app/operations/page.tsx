@@ -37,6 +37,7 @@ export default function OperationsPage() {
   const [stats, setStats] = useState<OpsStats | null>(null);
   const [assets, setAssets] = useState<any[]>([]);
   const [patterns, setPatterns] = useState<any[]>([]);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -61,17 +62,33 @@ export default function OperationsPage() {
   }, []);
 
   async function fetchData() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    setFetchError(null);
 
-    const [statsRes, assetsRes, patternsRes] = await Promise.all([
-      fetch(`${apiUrl}/api/operations/stats`).then((r) => r.json()),
-      fetch(`${apiUrl}/api/operations/assets`).then((r) => r.json()),
-      fetch(`${apiUrl}/api/operations/patterns`).then((r) => r.json()),
-    ]);
+    try {
+      const [statsRes, assetsRes, patternsRes] = await Promise.all([
+        fetch(`${apiUrl}/api/operations/stats`).then((r) => {
+          if (!r.ok) throw new Error(`stats: ${r.status}`);
+          return r.json();
+        }),
+        fetch(`${apiUrl}/api/operations/assets`).then((r) => {
+          if (!r.ok) throw new Error(`assets: ${r.status}`);
+          return r.json();
+        }),
+        fetch(`${apiUrl}/api/operations/patterns`).then((r) => {
+          if (!r.ok) throw new Error(`patterns: ${r.status}`);
+          return r.json();
+        }),
+      ]);
 
-    setStats(statsRes);
-    setAssets(assetsRes);
-    setPatterns(patternsRes);
+      setStats(statsRes);
+      setAssets(Array.isArray(assetsRes) ? assetsRes : []);
+      setPatterns(Array.isArray(patternsRes) ? patternsRes : []);
+    } catch (err: any) {
+      setFetchError(
+        `Backend unreachable: ${err.message}. Make sure the backend is running on ${apiUrl}`,
+      );
+    }
   }
 
   const healthColor = (score: number) => {
@@ -100,6 +117,13 @@ export default function OperationsPage() {
           AI-powered operational monitoring and predictions
         </p>
       </div>
+
+      {/* Error Banner */}
+      {fetchError && (
+        <div className="bg-red-50 border border-red-300 rounded-xl p-4 text-red-700 text-sm">
+          ⚠️ {fetchError}
+        </div>
+      )}
 
       {/* Quick Links */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

@@ -26,15 +26,23 @@ interface Briefing {
 export default function BriefingPage() {
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/briefing/today`)
-      .then((r) => r.json())
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    fetch(`${apiUrl}/api/briefing/today`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
         setBriefing(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((err) => {
+        setError(err.message || 'Failed to load briefing');
+        setLoading(false);
+      });
   }, []);
 
   if (loading) {
@@ -43,6 +51,16 @@ export default function BriefingPage() {
         <p className="text-gray-400 animate-pulse">
           ☕ Generating briefing...
         </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-300 rounded-xl p-6 text-red-700">
+        <p className="font-semibold mb-1">⚠️ Could not load briefing</p>
+        <p className="text-sm">{error}</p>
+        <p className="text-sm mt-2 text-red-500">Make sure the backend is running on port 3001.</p>
       </div>
     );
   }
@@ -80,7 +98,10 @@ export default function BriefingPage() {
           💡 Today's Insights
         </h3>
         <div className="space-y-2">
-          {briefing.insights.map((insight, i) => (
+          {(briefing.insights ?? []).length === 0 && (
+            <p className="text-sm text-gray-400">No insights yet.</p>
+          )}
+          {(briefing.insights ?? []).map((insight, i) => (
             <p key={i} className="text-sm text-gray-700">
               {insight}
             </p>
@@ -91,10 +112,13 @@ export default function BriefingPage() {
       {/* Action Items */}
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <h3 className="font-semibold text-gray-900 mb-4">
-          ✅ Action Items ({briefing.actionItems.length})
+          ✅ Action Items ({(briefing.actionItems ?? []).length})
         </h3>
         <div className="space-y-3">
-          {briefing.actionItems.map((item, i) => (
+          {(briefing.actionItems ?? []).length === 0 && (
+            <p className="text-sm text-gray-400">No action items.</p>
+          )}
+          {(briefing.actionItems ?? []).map((item, i) => (
             <div
               key={i}
               className={`p-4 rounded-lg ${
@@ -133,7 +157,10 @@ export default function BriefingPage() {
           👥 Guest Status
         </h3>
         <div className="space-y-3">
-          {briefing.guestHighlights.map((guest, i) => (
+          {(briefing.guestHighlights ?? []).length === 0 && (
+            <p className="text-sm text-gray-400">No active guests.</p>
+          )}
+          {(briefing.guestHighlights ?? []).map((guest, i) => (
             <div
               key={i}
               className={`p-4 rounded-lg ${priorityStyles[guest.priority]}`}
